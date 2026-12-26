@@ -9,6 +9,9 @@ add_library(VirtualMemory STATIC
         src/VirtualMemory.cpp)
 target_include_directories(VirtualMemory PUBLIC src)
 
+add_executable(Demo demo/Demo.cpp)
+target_link_libraries(Demo PRIVATE VirtualMemory)
+
 enable_testing()
 foreach(test SimpleTest EdgeCaseTest StressTest)
     add_executable(${test} tests/${test}.cpp)

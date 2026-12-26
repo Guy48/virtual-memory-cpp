@@ -25,4 +25,9 @@ int VMread(uint64_t virtualAddress, word_t* value);
 
 int VMwrite(uint64_t virtualAddress, word_t value);
 
+/* turns printing of page faults, evictions and address translations
+ * to the standard output on or off. it is off by default.
+ */
+void VMsetTrace(bool enabled);
+
 

@@ -2,6 +2,7 @@
 #include "PhysicalMemory.h"
 
 #include <algorithm>
+#include <cstdio>
 
 static_assert(VIRTUAL_ADDRESS_WIDTH > OFFSET_WIDTH,
               "a virtual address must be wider than the page offset");
@@ -9,6 +10,8 @@ static_assert(NUM_FRAMES > TABLES_DEPTH,
               "RAM must fit one table per level and a page");
 
 namespace {
+
+bool trace_enabled = false;
 
 // State collected while traversing the page table tree in search of a frame.
 struct FrameSearch {
@@ -118,6 +121,11 @@ uint64_t find_frame(uint64_t protected_frame, uint64_t target_page,
     }
 
     // third priority: evict the page with the largest cyclic distance
+    if (trace_enabled) {
+        printf("  evict: page %llu from frame %llu\n",
+               (unsigned long long) search.victim_page,
+               (unsigned long long) search.victim_frame);
+    }
     PMevict(search.victim_frame, search.victim_page);
     PMwrite(search.victim_entry, 0);
     return search.victim_frame;
@@ -167,14 +175,28 @@ uint64_t translate(uint64_t virtual_address) {
                 // leaves the frame zeroed if the page was never swapped out
                 PMrestore(next, page);
             }
+            if (trace_enabled) {
+                printf("  page fault at level %d: %s placed in frame %d\n", depth,
+                       depth == TABLES_DEPTH - 1 ? "page" : "table", next);
+            }
             PMwrite(entry, next);
         }
         frame = next;
     }
-    return physical_address(frame, offset);
+    const uint64_t result = physical_address(frame, offset);
+    if (trace_enabled) {
+        printf("  translate: virtual %llu (page %llu, offset %llu) -> physical %llu\n",
+               (unsigned long long) virtual_address, (unsigned long long) page,
+               (unsigned long long) offset, (unsigned long long) result);
+    }
+    return result;
 }
 
 }  // namespace
+
+void VMsetTrace(bool enabled) {
+    trace_enabled = enabled;
+}
 
 void VMinitialize() {
     clear_frame(0);

@@ -1,5 +1,7 @@
 # Virtual Memory Simulator
 
+[![CI](https://github.com/Guy48/virtual-memory-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/Guy48/virtual-memory-cpp/actions/workflows/ci.yml)
+
 A C++ simulation of virtual memory built on hierarchical page tables. It translates virtual addresses to physical ones, handles page faults, and swaps pages out when RAM is full.
 
 The page tables themselves live in the simulated RAM, so tables and data pages compete for the same frames.
@@ -35,6 +37,7 @@ Declared in `src/VirtualMemory.h`:
 | `void VMinitialize()` | Clears the root table. Call it once, before any other function. |
 | `int VMread(uint64_t virtualAddress, word_t* value)` | Reads a word into `*value`. |
 | `int VMwrite(uint64_t virtualAddress, word_t value)` | Writes a word. |
+| `void VMsetTrace(bool enabled)` | Turns printing of page faults, evictions and translations on or off. Off by default. |
 
 `VMread` and `VMwrite` return `1` on success and `0` if the address is out of range. `VMread` also returns `0` if `value` is null.
 
@@ -69,6 +72,28 @@ There are three tests:
 - **EdgeCaseTest** checks invalid arguments, the first and last addresses, and that new pages read as zero.
 - **StressTest** performs 20,000 random reads and writes and compares the results with a plain map.
 
+GitHub Actions runs the tests on Linux and Windows for every push and pull request.
+
+## Demo
+
+The build also creates a `Demo` program, which prints what happens behind each memory access. From the `build` directory, run `./Demo`, or `Debug\Demo.exe` with Visual Studio. Part of its output:
+
+```
+--- First access: every table on the path is missing
+write 42 to address 3
+  page fault at level 0: table placed in frame 1
+  page fault at level 1: table placed in frame 2
+  page fault at level 2: table placed in frame 3
+  page fault at level 3: page placed in frame 4
+  translate: virtual 3 (page 0, offset 3) -> physical 67
+
+--- RAM is full: a new page needs an eviction
+write 44 to address 1056
+  evict: page 10 from frame 14
+  page fault at level 3: page placed in frame 14
+  translate: virtual 1056 (page 66, offset 0) -> physical 224
+```
+
 ## Configuration
 
 The memory layout is set at compile time in `src/MemoryConstants.h`:
@@ -93,8 +118,14 @@ src/
   MemoryConstants.h      Memory layout
   PhysicalMemory.h/.cpp  Simulated RAM and swap file
   VirtualMemory.h/.cpp   Address translation and page replacement
+demo/
+  Demo.cpp               Prints faults, evictions and translations
 tests/
   SimpleTest.cpp         Write and read-back test
   EdgeCaseTest.cpp       Argument, boundary and zeroed page checks
   StressTest.cpp         Random reads and writes
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).
